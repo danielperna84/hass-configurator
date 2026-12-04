@@ -2905,6 +2905,7 @@
     if (localStorage.hasOwnProperty("pochass")) {
         editor.setOptions(JSON.parse(localStorage.pochass));
         editor.setOptions({
+            fixedWidthGutter: true,
             enableBasicAutocompletion: true,
             enableSnippets: true,
             useWorker: false
@@ -2914,6 +2915,7 @@
     else {
         editor.getSession().setMode("ace/mode/yaml");
         editor.setOptions({
+            fixedWidthGutter: true,
             showInvisibles: true,
             useSoftTabs: true,
             displayIndentGuides: true,
