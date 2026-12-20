@@ -22,6 +22,7 @@ import logging
 import fnmatch
 import hashlib
 import mimetypes
+import http.client
 from string import Template
 from http.server import BaseHTTPRequestHandler
 import urllib.request
@@ -42,6 +43,10 @@ SSL_CERTIFICATE = None
 SSL_KEY = None
 # Set the destination where the HASS API is reachable
 HASS_API = "http://127.0.0.1:8123/api/"
+# Reach the HASS API over this Unix socket instead of the network, e.g.
+# "/run/supervisor/api/supervisor.sock". HASS_API still provides the path of
+# the API on that socket, its host is not used.
+HASS_API_SOCKET = None
 # Set the destination where the websocket API is reachable (if different
 # from HASS_API, e.g. wss://hass.example.com/api/websocket)
 HASS_WS_API = None
@@ -174,7 +179,8 @@ def load_settings(args):
     HASS_API_PASSWORD, CREDENTIALS, ALLOWED_NETWORKS, BANNED_IPS, BANLIMIT, \
     DEV, IGNORE_PATTERN, DIRSFIRST, SESAME, VERIFY_HOSTNAME, ENFORCE_BASEPATH, \
     ENV_PREFIX, NOTIFY_SERVICE, USERNAME, PASSWORD, SESAME_TOTP_SECRET, TOTP, \
-    GIT, REPO, PORT, IGNORE_SSL, HASS_WS_API, ALLOWED_DOMAINS, HIDEHIDDEN
+    GIT, REPO, PORT, IGNORE_SSL, HASS_WS_API, ALLOWED_DOMAINS, HIDEHIDDEN, \
+    HASS_API_SOCKET
     settings = {}
     settingsfile = args.settings
     if settingsfile:
@@ -241,6 +247,10 @@ def load_settings(args):
         HASS_API = None
     else:
         HASS_API = settings.get("HASS_API", HASS_API)
+    HASS_API_SOCKET = settings.get("HASS_API_SOCKET", HASS_API_SOCKET)
+    if HASS_API_SOCKET:
+        urllib.request.install_opener(
+            urllib.request.build_opener(UnixSocketHTTPHandler))
     HASS_WS_API = settings.get("HASS_WS_API", HASS_WS_API)
     HASS_API_PASSWORD = settings.get("HASS_API_PASSWORD", HASS_API_PASSWORD)
     CREDENTIALS = settings.get("CREDENTIALS", CREDENTIALS)
@@ -314,6 +324,19 @@ def load_settings(args):
             LOG.warning("Unable to import pyotp module")
         except Exception as err:
             LOG.warning("Unable to create TOTP object: %s", err)
+
+class UnixSocketHTTPConnection(http.client.HTTPConnection):
+    """HTTP connection to the Unix socket in HASS_API_SOCKET."""
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.connect(HASS_API_SOCKET)
+
+class UnixSocketHTTPHandler(urllib.request.HTTPHandler):
+    """Send requests for http URLs over the Unix socket in HASS_API_SOCKET."""
+
+    def http_open(self, req):
+        return self.do_open(UnixSocketHTTPConnection, req)
 
 def is_jwt(token):
     """Perform basic check if token is a JWT token."""
