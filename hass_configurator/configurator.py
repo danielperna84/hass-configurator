@@ -559,10 +559,10 @@ class RequestHandler(BaseHTTPRequestHandler):
         # pylint: disable=no-else-return
         if req.path.endswith('/api/file'):
             content = ""
+            is_raw = False
             filename = query.get('filename', None)
             try:
                 if filename:
-                    is_raw = False
                     filename = unquote(filename[0]).encode('utf-8')
                     if ENFORCE_BASEPATH and not is_safe_path(BASEPATH, filename):
                         raise OSError('Access denied.')
