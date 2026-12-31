@@ -2558,7 +2558,7 @@ INDEX = Template(r"""<!DOCTYPE html>
         stats.classList.add('stats');
         if (itemdata.type == 'dir') {
             iicon.innerHTML = 'folder';
-            item.setAttribute("onclick", "listdir('" + encodeURI(itemdata.fullpath) + "')");
+            item.onclick = function() { listdir(encodeURI(itemdata.fullpath)); };
             stats.innerHTML = "Mod.: " + date.toUTCString();
         }
         else {
@@ -2585,7 +2585,7 @@ INDEX = Template(r"""<!DOCTYPE html>
             else {
                 iicon.classList.add('mdi', 'mdi-file');
             }
-            item.setAttribute("onclick", "loadfile('" + encodeURI(itemdata.fullpath) + "', '" + itemdata.name + "')");
+            item.onclick = function() { loadfile(encodeURI(itemdata.fullpath), itemdata.name); };
             stats.innerHTML = "Mod.: " + date.toUTCString() + "&nbsp;&nbsp;Size: " + (itemdata.size/1024).toFixed(1) + " KiB";
         }
         item.appendChild(iicon);
@@ -2624,7 +2624,7 @@ INDEX = Template(r"""<!DOCTYPE html>
         var dd_download = document.createElement('li');
         var dd_download_a = document.createElement('a');
         dd_download_a.classList.add("waves-effect", "fb_dd");
-        dd_download_a.setAttribute('onclick', "download_file('" + encodeURI(itemdata.fullpath) + "')");
+        dd_download_a.onclick = function() { download_file(encodeURI(itemdata.fullpath)); };
         dd_download_a.innerHTML = "Download";
         dd_download.appendChild(dd_download_a);
         dropdown.appendChild(dd_download);
@@ -2684,7 +2684,10 @@ INDEX = Template(r"""<!DOCTYPE html>
         menubutton.classList.add('material-icons');
         menubutton.classList.add("right");
         menubutton.innerHTML = 'more_vert';
-        menubutton.setAttribute('onclick', "document.getElementById('fb_currentfile').value='" + encodeURI(itemdata.fullpath) + "';$('span.fb_currentfile').html('" + itemdata.name + "')");
+        menubutton.onclick = function() {
+            document.getElementById('fb_currentfile').value = encodeURI(itemdata.fullpath);
+            $('span.fb_currentfile').text(itemdata.name);
+        };
         li.appendChild(item);
         li.appendChild(menubutton);
         li.setAttribute("title", itemdata.name)
@@ -2736,7 +2739,7 @@ INDEX = Template(r"""<!DOCTYPE html>
         }
 
         var uplink = document.getElementById('uplink');
-        uplink.setAttribute("onclick", "listdir('" + encodeURI(dirdata.parent) + "')")
+        uplink.onclick = function() { listdir(encodeURI(dirdata.parent)); };
 
         for (var i = 0; i < dirdata.content.length; i++) {
             fbelements.appendChild(renderitem(dirdata.content[i], i));
@@ -2824,7 +2827,7 @@ INDEX = Template(r"""<!DOCTYPE html>
                         var parts = decodeURI(filehistory[i]).split(separator);
                         var filename = parts[parts.length - 1];
                         item.innerHTML = "..." + decodeURI(filehistory[i].slice(filehistory[i].length - 25));
-                        item.setAttribute("onclick", "loadfile('" + filehistory[i] + "', '" + filename + "')");
+                        item.onclick = loadfile.bind(null, filehistory[i], filename);
                         li.appendChild(item);
                         history_ul.appendChild(li);
                     }
